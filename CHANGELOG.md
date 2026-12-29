@@ -15,8 +15,10 @@
 - Update `cups/rootfs/etc/cont-init.d/cups.sh` for Debian user management
   (`groupadd`/`useradd`/`usermod`), `/run/cups` creation, and stale D-Bus/Avahi
   PID cleanup.
-- Rename add-on `slug` to `cups_mt610` and `name` to `CUPS Print Server (MT610)`
-  to avoid conflicting with the upstream add-on.
+- Rename add-on `slug` to `cups_mt610`, `name` to `CUPS Print Server (MT610)`,
+  and update repository metadata (`repository.json`, `url`) to avoid conflicting
+  with the upstream add-on.
+- Add `cups/DOCS.md` with quick setup instructions for the iDPRT MT610.
 
 ## [1.3.7] — 2026-11-07
 

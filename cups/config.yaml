@@ -1,9 +1,9 @@
 ---
 version: 1.4.0
 slug: cups_mt610
-name: CUPS Print Server (MT610)
-description: CUPS print server for network printing with iDPRT MT610 AirPrint support
-url: https://github.com/arest/cups-addon
+name: "CUPS Print Server (MT610)"
+description: "CUPS + AirPrint print server with iDPRT MT610 USB driver (Debian/QEMU)"
+url: https://github.com/urielmlopez/cups-addon-mt610
 codenotary: andrea_restello@yahoo.it
 arch:
   - aarch64
