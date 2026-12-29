@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""CUPS Bluetooth RFCOMM backend for the iDPRT MT610 thermal printer.
+
+URI format:
+    mt610bt://<MAC_ADDRESS>[?channel=<N> | /<N>]
+
+Uses Python's built-in socket.AF_BLUETOOTH / BTPROTO_RFCOMM support (no pybluez).
+"""
+
+import json
+import os
+import re
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from urllib.parse import parse_qs, urlparse
+
+# Standard CUPS backend exit codes from <cups/backend.h>
+# NOTE: 2 is CUPS_BACKEND_AUTH_REQUIRED and 5 is CUPS_BACKEND_CANCEL!
+CUPS_BACKEND_OK = 0
+CUPS_BACKEND_FAILED = 1
+CUPS_BACKEND_RETRY = 6
+CUPS_BACKEND_RETRY_CURRENT = 7
+
+DEFAULT_CHANNEL = 1
+CHUNK_SIZE = 4096
+CONNECT_TIMEOUT_S = 10
+SEND_TIMEOUT_S = 60
+SDP_TIMEOUT_S = 8
+RETRY_BACKOFF_S = 5
+SPOOLED_MAX_BYTES = 4 * 1024 * 1024
+OPTIONS_PATH = "/data/options.json"
+
+MAC_RE = re.compile(r"^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
+CHANNEL_RE = re.compile(r"Channel:\s*(\d+)", re.IGNORECASE)
+
+_stop_event = threading.Event()
+
+
+def _handle_signal(signum, _frame):
+    log(f"INFO: Received signal {signum}; cancelling Bluetooth print job.")
+    _stop_event.set()
+
+
+def log(msg: str) -> None:
+    sys.stderr.write(f"{msg}\n")
+    sys.stderr.flush()
+
+
+def normalize_mac(raw: str) -> str | None:
+    candidate = raw.strip().upper()
+    if MAC_RE.match(candidate):
+        return candidate
+    return None
+
+
+def load_configured_mac() -> str | None:
+    try:
+        with open(OPTIONS_PATH, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        raw = str(data.get("bluetooth_mac") or "").strip()
+        if raw:
+            mac = normalize_mac(raw)
+            if mac:
+                return mac
+            log(f"WARNING: Ignoring invalid bluetooth_mac '{raw}' in {OPTIONS_PATH}")
+    except FileNotFoundError:
+        pass
+    except Exception as exc:
+        log(f"WARNING: Could not read {OPTIONS_PATH}: {exc}")
+    return None
+
+
+def parse_device_uri(uri: str) -> tuple[str, int | None]:
+    parsed = urlparse(uri)
+    if parsed.scheme.lower() != "mt610bt":
+        raise ValueError(f"Unsupported URI scheme in '{uri}' (expected mt610bt://)")
+
+    # Preserve MAC colons: urlparse().netloc holds "AA:BB:CC:DD:EE:FF"
+    mac_raw = parsed.netloc
+    mac = normalize_mac(mac_raw)
+    if not mac:
+        raise ValueError(f"Invalid Bluetooth MAC address in URI '{uri}'")
+
+    channel: int | None = None
+    query = parse_qs(parsed.query)
+    if "channel" in query and query["channel"]:
+        ch = int(query["channel"][0])
+        if 1 <= ch <= 30:
+            channel = ch
+        else:
+            raise ValueError(f"RFCOMM channel out of range (1-30): {ch}")
+    elif parsed.path and parsed.path.strip("/"):
+        ch = int(parsed.path.strip("/"))
+        if 1 <= ch <= 30:
+            channel = ch
+        else:
+            raise ValueError(f"RFCOMM channel out of range (1-30): {ch}")
+
+    return mac, channel
+
+
+def lookup_rfcomm_channel(mac: str) -> int:
+    """Query BlueZ SDP for the Serial Port Profile (SPP / 0x1101) RFCOMM channel."""
+    try:
+        result = subprocess.run(
+            ["sdptool", "search", "--bdaddr", mac, "SP"],
+            capture_output=True,
+            text=True,
+            timeout=SDP_TIMEOUT_S,
+            check=False,
+        )
+        output = result.stdout or ""
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as exc:
+        log(f"DEBUG: sdptool lookup failed for {mac} ({exc}); defaulting to channel {DEFAULT_CHANNEL}")
+        return DEFAULT_CHANNEL
+
+    # Split into service blocks and prefer an explicit SPP / Serial Port / 0x1101 block
+    blocks = re.split(r"(?=Service Name:)", output)
+    fallback_channel: int | None = None
+    for block in blocks:
+        match = CHANNEL_RE.search(block)
+        if not match:
+            continue
+        ch = int(match.group(1))
+        if not (1 <= ch <= 30):
+            continue
+        if fallback_channel is None:
+            fallback_channel = ch
+        if re.search(r"(Serial Port|SPP|0x1101)", block, re.IGNORECASE):
+            log(f"DEBUG: SDP resolved SPP channel {ch} for {mac}")
+            return ch
+
+    if fallback_channel is not None:
+        log(f"DEBUG: SDP resolved RFCOMM channel {fallback_channel} for {mac}")
+        return fallback_channel
+
+    log(f"DEBUG: No RFCOMM channel returned by SDP for {mac}; defaulting to channel {DEFAULT_CHANNEL}")
+    return DEFAULT_CHANNEL
+
+
+def discovery() -> int:
+    mac = load_configured_mac()
+    if not mac:
+        return CUPS_BACKEND_OK
+    print(f'direct mt610bt://{mac} "iDPRT MT610" "iDPRT MT610 Bluetooth ({mac})" "MFG:iDPRT;MDL:MT610;"')
+    return CUPS_BACKEND_OK
+
+
+def stream_job_data(sock: socket.socket, data_file, total_bytes: int, copies: int) -> int:
+    sent_total = 0
+    for copy_idx in range(copies):
+        if _stop_event.is_set():
+            return -1
+        data_file.seek(0)
+        if copies > 1:
+            log(f"INFO: Sending copy {copy_idx + 1} of {copies}...")
+        while True:
+            if _stop_event.is_set():
+                return -1
+            chunk = data_file.read(CHUNK_SIZE)
+            if not chunk:
+                break
+            sock.sendall(chunk)
+            sent_total += len(chunk)
+            if total_bytes > 0 and copies == 1:
+                pct = min(100, int((sent_total * 100) / total_bytes))
+                if sent_total == total_bytes or sent_total % (CHUNK_SIZE * 16) == 0:
+                    log(f"INFO: Sending print data... {pct}% ({sent_total}/{total_bytes} bytes)")
+    return sent_total
+
+
+def main() -> int:
+    if len(sys.argv) == 1:
+        return discovery()
+
+    if len(sys.argv) not in (6, 7):
+        log(f"Usage: {sys.argv[0]} job-id user title copies options [file]")
+        return CUPS_BACKEND_FAILED
+
+    signal.signal(signal.SIGTERM, _handle_signal)
+    signal.signal(signal.SIGINT, _handle_signal)
+
+    device_uri = os.environ.get("DEVICE_URI", "").strip()
+    if not device_uri:
+        log("ERROR: DEVICE_URI environment variable is not set.")
+        return CUPS_BACKEND_FAILED
+
+    try:
+        mac, explicit_channel = parse_device_uri(device_uri)
+    except ValueError as exc:
+        log(f"ERROR: {exc}")
+        return CUPS_BACKEND_FAILED
+
+    try:
+        copies = max(1, int(sys.argv[4]))
+    except ValueError:
+        copies = 1
+
+    # Buffer stdin into a spooled temp file so upstream filters (e.g. raster-mt610)
+    # finish cleanly without SIGPIPE while waiting for the Bluetooth printer.
+    owns_file = False
+    if len(sys.argv) == 7:
+        input_path = sys.argv[6]
+        try:
+            data_file = open(input_path, "rb")
+            owns_file = True
+        except OSError as exc:
+            log(f"ERROR: Unable to open print file '{input_path}': {exc}")
+            return CUPS_BACKEND_FAILED
+        data_file.seek(0, os.SEEK_END)
+        total_bytes = data_file.tell()
+        data_file.seek(0)
+    else:
+        copies = 1
+        data_file = tempfile.SpooledTemporaryFile(max_size=SPOOLED_MAX_BYTES)
+        owns_file = True
+        total_bytes = 0
+        while True:
+            if _stop_event.is_set():
+                data_file.close()
+                return CUPS_BACKEND_OK
+            chunk = sys.stdin.buffer.read(CHUNK_SIZE)
+            if not chunk:
+                break
+            data_file.write(chunk)
+            total_bytes += len(chunk)
+        data_file.seek(0)
+
+    try:
+        if total_bytes == 0:
+            log("INFO: Empty print job (0 bytes); nothing to send.")
+            return CUPS_BACKEND_OK
+
+        channel = explicit_channel if explicit_channel is not None else lookup_rfcomm_channel(mac)
+
+        log("STATE: +connecting-to-device")
+        log(f"INFO: Connecting to iDPRT MT610 at {mac} (RFCOMM channel {channel})...")
+
+        sock = None
+        try:
+            sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+            sock.settimeout(CONNECT_TIMEOUT_S)
+            sock.connect((mac, channel))
+        except (OSError, TimeoutError) as exc:
+            if sock is not None:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+            log("STATE: +connecting-to-device")
+            log(
+                f"INFO: Printer {mac} is offline or unreachable ({exc}); "
+                "waiting for printer to power on..."
+            )
+            _stop_event.wait(RETRY_BACKOFF_S)
+            return CUPS_BACKEND_RETRY_CURRENT
+
+        try:
+            log("STATE: -connecting-to-device")
+            sock.settimeout(SEND_TIMEOUT_S)
+            sent_total = stream_job_data(sock, data_file, total_bytes, copies)
+            if sent_total < 0:
+                return CUPS_BACKEND_OK
+
+            try:
+                sock.shutdown(socket.SHUT_WR)
+            except OSError:
+                pass
+            # Allow the printer to receive the final RFCOMM frame before closing
+            time.sleep(0.5)
+        except (OSError, TimeoutError) as exc:
+            log("STATE: +connecting-to-device")
+            log(f"WARNING: Lost Bluetooth connection to {mac} ({exc}); will retry job.")
+            _stop_event.wait(RETRY_BACKOFF_S)
+            return CUPS_BACKEND_RETRY_CURRENT
+        finally:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+        log(f"INFO: Sent {sent_total} bytes to iDPRT MT610 ({mac}).")
+        return CUPS_BACKEND_OK
+    finally:
+        if owns_file:
+            data_file.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

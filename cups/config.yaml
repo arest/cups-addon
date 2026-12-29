@@ -1,8 +1,8 @@
 ---
-version: 1.4.1
+version: 1.5.0
 slug: cups_mt610
 name: "CUPS Print Server (MT610)"
-description: "CUPS + AirPrint print server with iDPRT MT610 USB driver (Debian/QEMU)"
+description: "CUPS + AirPrint print server with iDPRT MT610 USB & Bluetooth driver (Debian/QEMU)"
 url: https://github.com/urielmlopez/cups-addon-mt610
 codenotary: andrea_restello@yahoo.it
 arch:
@@ -10,6 +10,7 @@ arch:
   - amd64
 hassio_api: true
 host_network: true
+host_dbus: true
 usb: true
 map:
   - app_config:rw
@@ -24,8 +25,10 @@ options:
   admin_username: "admin"
   admin_password: "admin"
   printer_driver_deb: ""
+  bluetooth_mac: ""
 schema:
   admin_username: str
   admin_password: password
   printer_driver_deb: str
+  bluetooth_mac: str?
 startup: services

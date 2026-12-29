@@ -110,6 +110,8 @@ Browsing Yes
 BrowseLocalProtocols dnssd
 DefaultShared Yes
 PreserveJobHistory No
+JobRetryLimit 0
+JobRetryInterval 15
 
 # @LOCAL plus explicit v6 prefixes: Port 631 listens on IPv6 and Apple
 # clients resolve *.local to AAAA first.
@@ -386,17 +388,37 @@ lpinfo -m 2>/dev/null | head -20 || echo "CUPS not yet running; drivers will be 
 # D-Bus + Avahi so cupsd can advertise shared queues as AirPrint (_ipp._tcp).
 # This init script blocks on cupsd -f, so daemons must start here rather than
 # as sibling s6 services.
+#
+# When host_dbus: true mounts the HA OS host D-Bus at /run/dbus/system_bus_socket
+# (used by BlueZ / bluetoothctl), run a separate container-local D-Bus on
+# /run/cups-dbus/system_bus_socket for Avahi and CUPS so they can claim
+# org.freedesktop.Avahi without conflicting with the host daemon.
 echo "Starting D-Bus and Avahi for AirPrint..."
-mkdir -p /run/cups /run/dbus /run/avahi-daemon
+mkdir -p /run/cups /run/dbus /run/cups-dbus /run/avahi-daemon
 dbus-uuidgen --ensure >/dev/null 2>&1 || true
-if [ ! -S /run/dbus/system_bus_socket ]; then
-    rm -f /run/dbus/pid
-    dbus-daemon --system || echo "Warning: dbus-daemon failed to start"
+
+if [ -S /run/dbus/system_bus_socket ]; then
+    echo "Host D-Bus detected; starting private container D-Bus for Avahi/CUPS..."
+    if [ ! -S /run/cups-dbus/system_bus_socket ]; then
+        rm -f /run/cups-dbus/pid
+        dbus-daemon --config-file=/etc/dbus-1/cups-system.conf || echo "Warning: private dbus-daemon failed to start"
+    fi
+    for _ in $(seq 1 25); do
+        [ -S /run/cups-dbus/system_bus_socket ] && break
+        sleep 0.2
+    done
+    export DBUS_SYSTEM_BUS_ADDRESS="unix:path=/run/cups-dbus/system_bus_socket"
+else
+    if [ ! -S /run/dbus/system_bus_socket ]; then
+        rm -f /run/dbus/pid
+        dbus-daemon --system || echo "Warning: dbus-daemon failed to start"
+    fi
+    for _ in $(seq 1 25); do
+        [ -S /run/dbus/system_bus_socket ] && break
+        sleep 0.2
+    done
 fi
-for _ in $(seq 1 25); do
-    [ -S /run/dbus/system_bus_socket ] && break
-    sleep 0.2
-done
+
 if [ ! -S /run/avahi-daemon/socket ]; then
     rm -f /run/avahi-daemon/pid
     if avahi-daemon --daemonize --no-drop-root --no-rlimits; then

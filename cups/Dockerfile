@@ -17,8 +17,10 @@ RUN \
         cups-bsd \
         ghostscript \
         avahi-daemon \
+        bluez \
         dbus \
         libnss-mdns \
+        python3 \
         usbutils \
         libcups2 \
         libcupsimage2 \
@@ -27,6 +29,11 @@ RUN \
         curl \
         procps \
         ca-certificates && \
+    sed -E \
+        -e 's|(/var)?/run/dbus/system_bus_socket|/run/cups-dbus/system_bus_socket|g' \
+        -e 's|(/var)?/run/dbus/pid|/run/cups-dbus/pid|g' \
+        /usr/share/dbus-1/system.conf > /etc/dbus-1/cups-system.conf && \
+    grep -q '/run/cups-dbus/system_bus_socket' /etc/dbus-1/cups-system.conf && \
     rm -rf /var/lib/apt/lists/*
 
 # Enable amd64 multiarch and QEMU user-mode emulation on arm64 (aarch64)
@@ -76,8 +83,14 @@ RUN \
 # Copy rootfs overlay and ensure clean Unix line endings/permissions
 COPY rootfs /
 RUN \
-    sed -i 's/\r$//' /etc/cont-init.d/cups.sh /etc/avahi/avahi-daemon.conf && \
-    chmod 755 /etc/cont-init.d/cups.sh
+    sed -i 's/\r$//' \
+        /etc/cont-init.d/01-bluetooth.sh \
+        /etc/cont-init.d/cups.sh \
+        /etc/avahi/avahi-daemon.conf \
+        /usr/lib/cups/backend/mt610bt && \
+    chmod 755 /etc/cont-init.d/01-bluetooth.sh /etc/cont-init.d/cups.sh && \
+    chown root:root /usr/lib/cups/backend/mt610bt && \
+    chmod 700 /usr/lib/cups/backend/mt610bt
 
 # Expose CUPS web interface port
 EXPOSE 631

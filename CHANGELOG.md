@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.5.0] — 2026-12-29
+
+- Add wireless Bluetooth RFCOMM printing support for the iDPRT MT610:
+  - Enable `host_dbus: true` in `cups/config.yaml` and install `bluez` and
+    `python3` in `cups/Dockerfile`.
+  - Add custom CUPS backend `/usr/lib/cups/backend/mt610bt` supporting
+    `mt610bt://<MAC_ADDRESS>` URIs with automatic SPP/RFCOMM channel lookup
+    and `CUPS_BACKEND_RETRY_CURRENT` (exit code `7`) so jobs stay queued and
+    automatically retry when the printer is powered off.
+  - Add optional `bluetooth_mac` add-on option (default `""`)
+    and non-blocking startup trust helper `01-bluetooth.sh`.
+  - Set `JobRetryLimit 0` and `JobRetryInterval 15` in the managed
+    `cupsd.conf` block so queued jobs wait indefinitely for the printer.
+  - Isolate Avahi/CUPS D-Bus on `/run/cups-dbus/system_bus_socket` when
+    `host_dbus: true` mounts the host D-Bus at `/run/dbus/system_bus_socket`.
+- Document Bluetooth queue setup in `cups/DOCS.md`.
+
 ## [1.4.1] — 2026-12-29
 
 - Fix CUPS startup failure on Debian (`Unknown directive JobSheets`): remove
