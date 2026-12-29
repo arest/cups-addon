@@ -30,14 +30,15 @@ if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASSWORD" ]; then
             ;;
         *)
             AUTH_READY=1
+            getent group lpadmin >/dev/null 2>&1 || groupadd -r lpadmin
             if ! id "$ADMIN_USER" >/dev/null 2>&1; then
-                if ! adduser -D -H -s /sbin/nologin -G lpadmin "$ADMIN_USER"; then
+                if ! useradd --no-create-home --shell /usr/sbin/nologin --groups lpadmin "$ADMIN_USER"; then
                     echo "Warning: could not create admin user '${ADMIN_USER}'; admin authentication disabled."
                     AUTH_READY=0
                 fi
             else
                 # Existing users must still be members of CUPS' admin group.
-                addgroup "$ADMIN_USER" lpadmin >/dev/null 2>&1 || true
+                usermod -aG lpadmin "$ADMIN_USER" >/dev/null 2>&1 || true
             fi
 
             admin_groups=$(id -nG "$ADMIN_USER" 2>/dev/null || true)
@@ -382,9 +383,10 @@ lpinfo -m 2>/dev/null | head -20 || echo "CUPS not yet running; drivers will be 
 # This init script blocks on cupsd -f, so daemons must start here rather than
 # as sibling s6 services.
 echo "Starting D-Bus and Avahi for AirPrint..."
-mkdir -p /run/dbus /run/avahi-daemon
+mkdir -p /run/cups /run/dbus /run/avahi-daemon
 dbus-uuidgen --ensure >/dev/null 2>&1 || true
 if [ ! -S /run/dbus/system_bus_socket ]; then
+    rm -f /run/dbus/pid
     dbus-daemon --system || echo "Warning: dbus-daemon failed to start"
 fi
 for _ in $(seq 1 25); do
@@ -392,6 +394,7 @@ for _ in $(seq 1 25); do
     sleep 0.2
 done
 if [ ! -S /run/avahi-daemon/socket ]; then
+    rm -f /run/avahi-daemon/pid
     if avahi-daemon --daemonize --no-drop-root --no-rlimits; then
         echo "Avahi started."
     else

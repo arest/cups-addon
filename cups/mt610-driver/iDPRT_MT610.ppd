@@ -1,0 +1,199 @@
+*PPD-Adobe: "4.3"
+*cupsLanguages: "zh"
+*%%%% PPD file for POS80 with CUPS.
+*%%%% Created by the CUPS PPD Compiler CUPS v1.5.3.
+*FormatVersion: "4.3"
+*FileVersion: "1.2.1"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "iDPRT_MT610.ppd"
+*Product: "(MT610)"
+*Manufacturer: "iDPRT"
+*ModelName: "MT610"
+*ShortNickName: "MPT8C"
+*NickName: "iDPRT MT610 1.2.1"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*LandscapeOrientation: Plus90
+*TTRasterizer: Type42
+
+
+
+*cupsVersion: 1.5
+*cupsModelNumber: 4096
+*cupsManualCopies: False
+*cupsFilter: "application/vnd.cups-raster 100 raster-mt610"
+
+*UIConstraints: *PostPrintAction 1 *PaperType 1
+*UIConstraints: *PostPrintAction 1 *PaperType 2
+*UIConstraints: *PostPrintAction 1 *PaperType 2
+*UIConstraints: *PaperType 1 *PostPrintAction 1 
+*UIConstraints: *PaperType 2 *PostPrintAction 1 
+*UIConstraints: *PaperType 3 *PostPrintAction 1 
+
+*MaxMediaWidth: "594"
+*MaxMediaHeight: "8500"
+*HWMargins: 0 0 0 0
+*CustomPageSize True: "pop pop pop <</PageSize[5 -2 roll]/ImagingBBox null>>setpagedevice"
+*ParamCustomPageSize Width: 1 points 56 594
+*ParamCustomPageSize Height: 2 points 28 8500
+*ParamCustomPageSize WidthOffset: 3 points 0 0
+*ParamCustomPageSize HeightOffset: 4 points 0 0
+*ParamCustomPageSize Orientation: 5 int 0 0
+*RequiresPageRegion All: True
+
+
+*OpenGroup: General/General
+
+*OpenUI *PageSize/PageSize: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: Letter
+*PageSize A4/210 x 297 mm: "<</PageSize[577 841]/ImagingBBox null>>setpagedevice"
+*PageSize Letter/216 x 279 mm: "<</PageSize[594 791]/ImagingBBox null>>setpagedevice"
+*PageSize A5/148 x 210 mm: "<</PageSize[402 594]/ImagingBBox null>>setpagedevice"
+*PageSize w110h110/110 x 110 mm: "<</PageSize[294 311]/ImagingBBox null>>setpagedevice"
+*PageSize w200h200/200 x 200 mm: "<</PageSize[549 566]/ImagingBBox null>>setpagedevice"
+*PageSize w150h150/150 x 150 mm: "<</PageSize[408 424]/ImagingBBox null>>setpagedevice"
+*PageSize w100h100/100 x 100 mm: "<</PageSize[266 283]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: Letter
+*PageRegion A4/210 x 297 mm: "<</PageSize[577 841]/ImagingBBox null>>setpagedevice"
+*PageRegion Letter/216 x 279 mm: "<</PageSize[594 791]/ImagingBBox null>>setpagedevice"
+*PageRegion A5/148 x 210 mm: "<</PageSize[402 594]/ImagingBBox null>>setpagedevice"
+*PageRegion w110h110/110 x 110 mm: "<</PageSize[294 311]/ImagingBBox null>>setpagedevice"
+*PageRegion w200h200/200 x 200 mm: "<</PageSize[549 566]/ImagingBBox null>>setpagedevice"
+*PageRegion w150h150/150 x 150 mm: "<</PageSize[408 424]/ImagingBBox null>>setpagedevice"
+*PageRegion w100h100/100 x 100 mm: "<</PageSize[266 283]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: Letter
+*ImageableArea A4/210 x 297 mm: "0 0 577 841"
+*ImageableArea Letter/216 x 279 mm: "0 0 594 791"
+*ImageableArea A5/148 x 210 mm: "0 0 402 594"
+*ImageableArea w110h110/110 x 110 mm: "0 0 294 311"
+*ImageableArea w200h200/200 x 200 mm: "0 0 549 566"
+*ImageableArea w150h150/150 x 150 mm: "0 0 408 424"
+*ImageableArea w100h100/100 x 100 mm: "0 0 266 283"
+*DefaultPaperDimension: Letter
+*PaperDimension A4/210 x 297 mm: "577 841"
+*PaperDimension Letter/216 x 279 mm: "594 791"
+*PaperDimension A5/148 x 210 mm: "402 594"
+*PaperDimension w110h110/110 x 110 mm: "294 311"
+*PaperDimension w200h200/200 x 200 mm: "549 566"
+*PaperDimension w150h150/150 x 150 mm: "408 424"
+*PaperDimension w100h100/100 x 100 mm: "266 283"
+
+*OpenUI *Resolution/Resolution: PickOne
+*OrderDependency: 10 AnySetup *Resolution
+*DefaultResolution: 203x203dpi
+*Resolution 203x203dpi/203 x 203 dpi: "<</HWResolution[203 203]/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0/cupsColorSpace 3>>setpagedevice"
+*CloseUI: *Resolution
+
+
+*OpenUI *PostPrintAction/Post-Print Action: PickOne
+*OrderDependency: 10 AnySetup *PostPrintAction
+*DefaultPostPrintAction: 0
+*PostPrintAction 0/None : ""
+*PostPrintAction 1/Tear Off: ""
+*CloseUI: *PostPrintAction
+
+*OpenUI *PaperType/Type: PickOne
+*OrderDependency: 120 AnySetup *PaperType
+*DefaultPaperType: 0
+*PaperType 0/Continuous: ""
+*PaperType 1/Mark: ""
+*PaperType 2/Gap: ""
+*PaperType 3/A4: ""
+*CloseUI: *PaperType
+
+*%OpenUI *CutMode/Cut Mode: PickOne
+*%OrderDependency: 10 AnySetup *CutMode
+*%DefaultCutMode: 1
+*%CutMode 0/None : ""
+*%CutMode 1/Cut : ""
+
+*%CloseUI: *CutMode
+*OpenUI *PrintDensity/Print Density: PickOne
+*OrderDependency: 320 AnySetup *PrintDensity
+*DefaultPrintDensity: None
+*PrintDensity None/Use Currently Printer Setting: ""
+*PrintDensity 0/0: ""
+*PrintDensity 1/1: ""
+*PrintDensity 2/2: ""
+*PrintDensity 3/3: ""
+*CloseUI: *PrintDensity
+
+*OpenUI *PaperSaveBottom/Paper Save Bottom: PickOne
+*OrderDependency: 11 AnySetup *PaperSaveBottom
+*DefaultPaperSaveBottom: 0
+*PaperSaveBottom 0/NO: ""
+*PaperSaveBottom 1/YES: ""
+*CloseUI: *PaperSaveBottom
+
+
+*CloseGroup: General
+
+
+*DefaultFont: Courier
+*% End of POS80.ppd, 13060 bytes.
+*% Chinese localization
+*zh_CN.Translation ModelName/iDPRT MT610: ""
+*zh_CN.Translation General/基本设置: ""
+*zh_CN.Translation PageSize/纸张尺寸: ""
+*zh_CN.PageSize A4/210 x 297 毫米: ""
+*zh_CN.PageSize Letter/216 x 279 毫米: ""
+*zh_CN.PageSize A5/148 x 210 毫米: ""
+*zh_CN.PageSize w110h110/110 x 110 毫米: ""
+*zh_CN.PageSize w200h200/200 x 200 毫米: ""
+*zh_CN.PageSize w150h150/150 x 150 毫米: ""
+*zh_CN.PageSize w100h100/100 x 100 毫米: ""
+*zh_CN.Translation PageRegion/Media Size: ""
+*zh_CN.PageRegion A4/210 x 297 毫米: ""
+*zh_CN.PageRegion Letter/216 x 279 毫米: ""
+*zh_CN.PageRegion A5/148 x 210 毫米: ""
+*zh_CN.PageRegion w110h110/110 x 110 毫米: ""
+*zh_CN.PageRegion w200h200/200 x 200 毫米: ""
+*zh_CN.PageRegion w150h150/150 x 150 毫米: ""
+*zh_CN.PageRegion w100h100/100 x 100 毫米: ""
+*zh_CN.Translation Resolution/分辨率: ""
+*zh_CN.Resolution 203x203dpi/203 x 203 dpi: ""
+*zh_CN.Translation PostPrintAction/打印后操作: ""
+*zh_CN.PostPrintAction 0/无 : ""
+*zh_CN.PostPrintAction 1/撕纸 : ""
+*zh_CN.Translation CutMode/切刀模式: ""
+*zh_CN.CutMode 0/无: ""
+*zh_CN.CutMode 1/切纸: ""
+
+
+*zh_CN.Translation PaperType/打印纸类型: ""
+*zh_CN.PaperType 0/连续纸: ""
+*zh_CN.PaperType 1/黑标纸: ""
+*zh_CN.PaperType 2/缝标纸: ""
+*zh_CN.PaperType 3/A4: ""
+
+*zh_CN.Translation PrintDensity/浓度设置: ""
+*zh_CN.PrintDensity None/使用打印机当前设置: ""
+*zh_CN.PrintDensity 0/0: ""
+*zh_CN.PrintDensity 1/1: ""
+*zh_CN.PrintDensity 2/2: ""
+*zh_CN.PrintDensity 3/3: ""
+
+*zh_CN.Translation PaperSaveBottom/底部省纸: ""
+*zh_CN.PaperSaveBottom 0/否: ""
+*zh_CN.PaperSaveBottom 1/是: ""
+
+
+
+
+
+
+
+
+

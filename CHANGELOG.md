@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.4.0] — 2026-12-29
+
+- Switch base image from Alpine to Debian Bookworm
+  (`ghcr.io/home-assistant/{arch}-base-debian:bookworm`) via `cups/build.yaml`
+  and `cups/Dockerfile`, replacing `apk` packages with Debian `apt-get`
+  equivalents and removing Alpine-only custom filter builds (`rastertokpsl`,
+  `dymo-cups-drivers`, `brlaser`, `cups-bjnp`).
+- Add `amd64` multiarch support and `qemu-user-static` on `arm64`/`aarch64`
+  with an explicit `/usr/lib/cups/filter/raster-mt610` wrapper invoking
+  `/usr/bin/qemu-x86_64-static` so the x86_64 iDPRT MT610 filter runs without
+  host `binfmt_misc`.
+- Bundle `iDPRT_MT610.ppd` in `/usr/share/cups/model/iDPRT_MT610.ppd`.
+- Update `cups/rootfs/etc/cont-init.d/cups.sh` for Debian user management
+  (`groupadd`/`useradd`/`usermod`), `/run/cups` creation, and stale D-Bus/Avahi
+  PID cleanup.
+- Rename add-on `slug` to `cups_mt610` and `name` to `CUPS Print Server (MT610)`
+  to avoid conflicting with the upstream add-on.
+
 ## [1.3.7] — 2026-11-07
 
 - Add Canon BJNP network printing support using cups-bjnp 2.0.3.
