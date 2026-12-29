@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.1] — 2026-12-29
+
+- Fix CUPS startup failure on Debian (`Unknown directive JobSheets`): remove
+  `JobSheets none,none` from the generated `cupsd.conf` template in
+  `cups/rootfs/etc/cont-init.d/cups.sh`.
+- Automatically strip any existing `JobSheets` lines from persisted
+  `/config/cupsd.conf` on startup.
+
 ## [1.4.0] — 2026-12-29
 
 - Switch base image from Alpine to Debian Bookworm

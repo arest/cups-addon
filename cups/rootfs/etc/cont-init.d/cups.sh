@@ -109,7 +109,6 @@ SystemGroup lpadmin
 Browsing Yes
 BrowseLocalProtocols dnssd
 DefaultShared Yes
-JobSheets none,none
 PreserveJobHistory No
 
 # @LOCAL plus explicit v6 prefixes: Port 631 listens on IPv6 and Apple
@@ -263,6 +262,11 @@ else
         echo "To let the add-on manage it again, back it up and remove it before restarting."
     fi
     rm -f "$CUPSD_CONF.legacy"
+fi
+
+# Remove deprecated/unsupported JobSheets directive from any persisted cupsd.conf
+if [ -f "$CUPSD_CONF" ]; then
+    sed -i '/^[[:space:]]*JobSheets\([[:space:]]\|$\)/d' "$CUPSD_CONF"
 fi
 
 # ─────────────────────────────────────────────────────────────

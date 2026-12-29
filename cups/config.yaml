@@ -1,5 +1,5 @@
 ---
-version: 1.4.0
+version: 1.4.1
 slug: cups_mt610
 name: "CUPS Print Server (MT610)"
 description: "CUPS + AirPrint print server with iDPRT MT610 USB driver (Debian/QEMU)"
